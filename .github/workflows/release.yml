@@ -1,0 +1,30 @@
+name: Release
+
+# Pushing a version tag such as v0.2.0 publishes the newest APK already built from the foundation branch.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Get the APK
+        run: |
+          id=$(gh run list --workflow android-apk.yml --branch foundation --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Using build $id"
+          gh run download "$id" --name ultimate-life-sim-apk
+          mv app-release.apk ultimate-life-sim.apk
+      - name: Publish
+        run: |
+          gh release create "$TAG" ultimate-life-sim.apk --verify-tag --title "Ultimate Life Simulator $TAG" \
+            --notes "Android test build. Download ultimate-life-sim.apk on your phone and tap it to install. It is signed with a debug key, so it is for testing and not for the Play Store."
