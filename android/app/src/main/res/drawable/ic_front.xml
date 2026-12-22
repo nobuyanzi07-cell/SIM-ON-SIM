@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sun coming up over a hill, with a road going to it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#DCB46A" android:pathData="M54,36a19,19 0 1,0 0.01,0z" />
+    <path android:fillColor="#22304F" android:pathData="M0,66Q54,44 108,66V108H0z" />
+    <path android:fillColor="#F4EFE2" android:pathData="M53,55.5h2Q56,66 66,78Q74,90 72,108H36Q36,92 45,80Q53,68 53,55.5z" />
+</vector>

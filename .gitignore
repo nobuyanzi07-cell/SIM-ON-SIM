@@ -1,0 +1,9 @@
+node_modules/
+ui/out/
+ui/life-phone.html
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/
+android/local.properties
+*.zip

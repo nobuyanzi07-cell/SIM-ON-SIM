@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "strict": true, "noUnusedLocals": true, "noEmit": true, "target": "es2022", "lib": ["es2022", "dom", "dom.iterable"], "module": "esnext", "moduleResolution": "bundler", "types": ["node"], "skipLibCheck": true },
+  "include": ["engine", "ui", "tests"]
+}
