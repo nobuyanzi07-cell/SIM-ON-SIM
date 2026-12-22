@@ -57,6 +57,7 @@ jobs:
             sleep 3
           done
           sleep 15
+          for x in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $x 0; done
           adb install a-whole-life.apk
           adb shell am start -W -n com.nobuyanzi07cell.wholelife/.MainActivity
           sleep 15
@@ -65,7 +66,7 @@ jobs:
           import re, subprocess, sys, time
           def screen():
               for _ in range(6):
-                  subprocess.run("adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui.xml", shell=True, stdout=subprocess.DEVNULL)
+                  subprocess.run("rm -f ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml ui.xml", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                   try: return open("ui.xml", encoding="utf8").read()
                   except OSError: time.sleep(3)
               return ""
