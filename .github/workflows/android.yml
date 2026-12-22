@@ -65,10 +65,13 @@ jobs:
           cat > look.py <<'P'
           import re, subprocess, sys, time
           def screen():
-              for _ in range(6):
+              for _ in range(12):
                   subprocess.run("rm -f ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml; adb pull /sdcard/ui.xml ui.xml", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                  try: return open("ui.xml", encoding="utf8").read()
-                  except OSError: time.sleep(3)
+                  try:
+                      x = open("ui.xml", encoding="utf8").read()
+                      if words(x): return x
+                  except OSError: pass
+                  time.sleep(3)
               return ""
           def words(x): return [t for t in re.findall(r'(?:text|content-desc)="([^"]+)"', x)]
           def tap(what):
