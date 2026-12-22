@@ -5,7 +5,7 @@ import { ASSETS } from '../src/engine/content/assets.ts';
 import { ACTIVITIES } from '../src/engine/content/activities.ts';
 import { CAREERS } from '../src/engine/content/careers.ts';
 import { EVENTS } from '../src/engine/content/events.ts';
-import { formatMoney, netWorth } from '../src/engine/selectors.ts';
+import { formatMoney, netWorth, yearlyBudget } from '../src/engine/selectors.ts';
 import type { ActionResult, GameState } from '../src/engine/types.ts';
 
 const must = (r: ActionResult): GameState => {
@@ -91,6 +91,14 @@ test('partners are adults only', () => {
   for (let seed = 0; seed < 300; seed++) {
     const r = must(engine.meetSomeone(adult({ age: 18, rng: seed }), 'partner'));
     for (const p of r.people.filter((x) => x.relation === 'partner')) assert.ok(p.age >= 18);
+  }
+});
+
+test('every full-time job pays its own way, and promotions always help', () => {
+  for (const c of CAREERS) {
+    const nets = c.levels.map((_, level) => yearlyBudget(adult({ job: { careerId: c.id, level, yearsInLevel: 0 } })).net);
+    assert.ok(nets[0]! >= 0, c.id);
+    nets.forEach((n, i) => assert.ok(i === 0 || n > nets[i - 1]!));
   }
 });
 

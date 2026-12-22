@@ -53,9 +53,10 @@ export function yearlyBudget(s: GameState): YearlyBudget {
   if (s.age < 18) return { income: Math.round(salary(s) * 0.8), living: 0, housing: 0, upkeep: 0, net: Math.round(salary(s) * 0.8) };
   const pension = !s.job && s.age >= RETIREMENT_AGE ? 17000 : 0;
   const income = Math.round(salary(s) * 0.8) + pension;
+  const pay = salary(s);
   const atHome = s.age < 23 && !s.job;
-  const living = atHome ? 2500 : 9000 + Math.round(salary(s) * 0.45);
-  const housing = atHome || assetsOf(s, 'property').length > 0 ? 0 : 6500;
+  const living = atHome ? 2500 : 4000 + Math.round(Math.min(pay, 40000) * 0.35 + Math.max(0, pay - 40000) * 0.6);
+  const housing = atHome || assetsOf(s, 'property').length > 0 ? 0 : 5000;
   const upkeep = s.assets.reduce((sum, a) => sum + assetById(a.catalogId).upkeep, 0);
   return { income, living, housing, upkeep, net: income - living - housing - upkeep };
 }
