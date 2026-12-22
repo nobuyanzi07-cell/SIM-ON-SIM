@@ -1,28 +1,17 @@
 # Roadmap
 
-## 1. Foundation (this version)
-The full loop from birth to death, saves, navigation and the dashboard.
+## Done
+- **0.1** The full loop from birth to death, saves and the dashboard
+- **0.2** Economy, politics, companies, stock market, rich list, custom homes and vehicles, fame, family and the smartphone
 
-## 2. Prove it on a phone
-- Install the APK and fix what looks or feels wrong
+## Next: polish on a real phone
+- Fix what looks or feels wrong on Android
 - Original app icon and splash screen (they are still the Expo defaults)
-- Large text and small screen checks
 
-## 3. Deeper lives
-- Many more events, including chains that remember earlier choices
-- Marriage, children, break-ups
-- Mortgages, and renting property out
-- More careers, plus performance and job security
-
-## 4. A real smartphone
-- Messages from people you know
-- Job search, dating and shopping apps
-- Investing
-
-## 5. Reasons to play again
-- Achievements and a family tree
-- Continue as your child
-- Save export and backup
-
-## 6. Release
-- Release signing key, Play Store listing, privacy policy
+## Later
+- **Politics:** a cabinet, parties, rivals and foreign relations
+- **Business:** products, premises, staff you know by name, listing the holding company
+- **Rich list:** feuds, partnerships and joint ventures
+- **Homes:** rooms and interiors, renovating
+- **Lives:** sport, music and film careers, crime and consequences, achievements
+- **Release:** signing key, Play Store listing, privacy policy, save backup

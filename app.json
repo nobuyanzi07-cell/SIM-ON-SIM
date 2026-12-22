@@ -3,12 +3,13 @@
     "name": "Ultimate Life Simulator",
     "slug": "ultimate-life-sim",
     "scheme": "ultimatelifesim",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true },
     "android": {
+      "versionCode": 2,
       "package": "com.nobuyanzi07cell.ultimatelifesim",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

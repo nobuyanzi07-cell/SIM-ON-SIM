@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { Button, Card, Row, Screen, Section } from '@/components/ui.tsx';
+import { Button, Card, LinkRow, Row, Screen, Section } from '@/components/ui.tsx';
 import { CAREERS, careerById } from '@/engine/content/careers.ts';
 import { UNIVERSITY_COST, applyForJob, careerBlock, enrolUniversity, quitJob } from '@/engine/engine.ts';
 import { formatMoney, occupation, salary } from '@/engine/selectors.ts';
@@ -41,6 +41,13 @@ export default function CareerScreen() {
           </Card>
         </Section>
       )}
+
+      <Section title="Work for yourself">
+        <Card style={{ paddingVertical: 4 }}>
+          <LinkRow icon="storefront" title="Business" detail="Found, grow and list companies" href="/business" />
+          <LinkRow last icon="flag" title="Politics" detail="Run for mayor, MP or president" href="/politics" />
+        </Card>
+      </Section>
 
       <Section title="Openings">
         <Card style={{ paddingVertical: 4 }}>

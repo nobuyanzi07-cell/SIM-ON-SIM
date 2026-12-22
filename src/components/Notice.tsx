@@ -27,6 +27,6 @@ export function Notice() {
 }
 
 const styles = StyleSheet.create({
-  notice: { position: 'absolute', left: space.l, right: space.l, maxWidth: 528, marginHorizontal: 'auto', borderRadius: radius.m, padding: space.l },
+  notice: { position: 'absolute', left: 76, right: space.l, maxWidth: 480, borderRadius: radius.m, paddingHorizontal: space.l, paddingVertical: space.m },
   text: { fontFamily: font.bodyBold, fontSize: 15, lineHeight: 21, color: color.white },
 });

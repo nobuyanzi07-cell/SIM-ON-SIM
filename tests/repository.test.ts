@@ -48,6 +48,20 @@ test('a life survives closing and reopening the database file', async () => {
   db.close();
 });
 
+test('a save from version 1 opens with a working economy', async () => {
+  const db = open(':memory:');
+  await migrate(db);
+  const repo = new SaveRepository(db);
+  const s = createLife({ id: 'old', seed: 3 });
+  await repo.save(s);
+  const { events, world, shares, ventures, holdingName, office, pastOffices, fame, flags, generation, ...old } = s;
+  await db.runAsync('UPDATE lives SET state = ?, save_version = 1 WHERE id = ?', [JSON.stringify(old), 'old']);
+  let loaded = await repo.load('old');
+  assert.equal(loaded!.world.companies.length, 10);
+  for (let i = 0; i < 40 && loaded!.alive; i++) loaded = play(loaded!);
+  assert.ok(loaded!.age > 18);
+});
+
 test('lives are listed, kept apart and deleted with their events', async () => {
   const db = open(':memory:');
   await migrate(db);

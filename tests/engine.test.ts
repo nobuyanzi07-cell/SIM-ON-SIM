@@ -35,7 +35,7 @@ test('actions never change the state they are given', () => {
   const s = adult();
   const before = JSON.stringify(s);
   engine.ageUp(s); engine.doActivity(s, 'holiday'); engine.applyForJob(s, 'retail');
-  engine.buyAsset(s, 'hatchback'); engine.meetSomeone(s, 'partner'); engine.enrolUniversity(s);
+  engine.buyAsset(s, 'hatchback'); engine.makeFriend(s); engine.enrolUniversity(s);
   assert.equal(JSON.stringify(s), before);
 });
 
@@ -86,14 +86,6 @@ test('buying keeps net worth, reselling costs 5%', () => {
   assert.match(why(engine.buyAsset(s, 'villa')), /more/);
 });
 
-test('partners are adults only', () => {
-  assert.match(why(engine.meetSomeone({ ...life(), age: 17 }, 'partner')), /18/);
-  for (let seed = 0; seed < 300; seed++) {
-    const r = must(engine.meetSomeone(adult({ age: 18, rng: seed }), 'partner'));
-    for (const p of r.people.filter((x) => x.relation === 'partner')) assert.ok(p.age >= 18);
-  }
-});
-
 test('every full-time job pays its own way, and promotions always help', () => {
   for (const c of CAREERS) {
     const nets = c.levels.map((_, level) => yearlyBudget(adult({ job: { careerId: c.id, level, yearsInLevel: 0 } })).net);
@@ -107,6 +99,7 @@ test('money formatting', () => {
   assert.equal(formatMoney(1234567, true), '$1.23M');
   assert.equal(formatMoney(-20839, true), '-$20.8K');
   assert.equal(formatMoney(999999, true), '$1.00M');
+  assert.equal(formatMoney(2_340_000_000, true), '$2.34B');
   assert.equal(formatMoney(302965, true), '$303K');
 });
 

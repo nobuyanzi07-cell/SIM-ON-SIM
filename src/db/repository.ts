@@ -1,3 +1,4 @@
+import { createWorld } from '../engine/world.ts';
 import { SAVE_VERSION, type GameState, type LifeEvent } from '../engine/types.ts';
 
 /** The small part of expo-sqlite this file uses. Tests supply Node's own SQLite instead. */
@@ -56,7 +57,12 @@ export async function migrate(db: SqlDb): Promise<void> {
 /** Upgrades old saves. When GameState changes shape, raise SAVE_VERSION and add a step here. */
 function upgradeState(raw: unknown, version: number): Omit<GameState, 'events'> {
   if (version > SAVE_VERSION) throw new Error('This save was made by a newer version of the game.');
-  return raw as Omit<GameState, 'events'>;
+  let state = raw as Omit<GameState, 'events'>;
+  if (version < 2) {
+    // Version 2 added the economy, companies, politics and fame.
+    state = { ...state, fame: 0, generation: 1, flags: [], world: createWorld(), shares: [], ventures: [], holdingName: null, office: null, pastOffices: [] };
+  }
+  return state;
 }
 
 export class SaveRepository {

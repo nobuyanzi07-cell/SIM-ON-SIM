@@ -23,6 +23,20 @@ A whole life in about fifteen minutes. **One life is one day:** the sky on the m
 - **Relationships** fade without time spent. Partners are always 18 or over.
 - **Death** becomes more likely with age and poor health. In 2,000 simulated lives the middle lifespan is about 82. Nobody dies before 18.
 
+## How the big systems connect
+
+1. **Policy moves the economy.** Lower taxes and better roads and schools raise growth. Borrowing too much slows it. Company tax moves share prices the day a budget passes.
+2. **The economy moves everything you own.** Growth lifts shares, house prices and what your companies sell. Inflation moves interest, which sets mortgage costs.
+3. **Wealth makes fame.** Expensive homes and vehicles can go viral, and joining the rich list always does.
+4. **Fame opens doors.** It helps win elections, gets tycoons to answer, and brings sponsorships.
+
+The economic model is a simplified game rule. Tax cuts and spending both have costs, and no set of policies is always right. Every company, tycoon and vehicle brand is invented.
+
+- **Companies** are worth their cash, their people and several years of profit. Demand comes from reputation, quality, price, marketing and the economy, and gets harder to find as they grow. A loss-making company cuts staff. One that runs far past its overdraft needs your money or closes.
+- **Listing** needs two years of trading, a profit and a value of $3M.
+- **Presidents** cannot trade shares or take payouts, pass one budget a year, and serve two terms at most.
+- **Children** can carry the family on after a death. They keep the companies, homes and shares, and pay 15% tax on the cash.
+
 ## Architecture
 
 - **Engine:** pure functions that take a `GameState` and return a new one. The random seed is part of the state, so the same choices always give the same life.

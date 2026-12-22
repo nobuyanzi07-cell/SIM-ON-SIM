@@ -5,4 +5,9 @@ export const FIRST_NAMES = {
 
 export const LAST_NAMES = ['Mwangi', 'Okafor', 'Silva', 'Haddad', 'Chen', 'Odhiambo', 'Sharma', 'Novak', 'Mensah', 'Rossi', 'Kiptoo', 'Larsen', 'Diallo', 'Reyes', 'Wafula', 'Bennett'];
 
+export const COUNTRY_OF: Record<string, string> = {
+  Nairobi: 'Kenya', Mombasa: 'Kenya', Lisbon: 'Portugal', Accra: 'Ghana', Mumbai: 'India', Toronto: 'Canada',
+  Seoul: 'South Korea', Bogotá: 'Colombia', 'Cape Town': 'South Africa', Melbourne: 'Australia',
+};
+
 export const CITIES = ['Nairobi', 'Lisbon', 'Accra', 'Mumbai', 'Toronto', 'Mombasa', 'Seoul', 'Bogotá', 'Cape Town', 'Melbourne'];

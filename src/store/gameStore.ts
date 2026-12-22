@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getRepository } from '@/db/index.ts';
 import type { LifeSummary } from '@/db/repository.ts';
 import { createLife, type NewLifeOptions } from '@/engine/engine.ts';
+import { continueAsChild } from '@/engine/family.ts';
 import type { ActionResult, GameState } from '@/engine/types.ts';
 
 interface GameStore {
@@ -11,6 +12,8 @@ interface GameStore {
   notice: { id: number; text: string; tone: 'good' | 'bad' } | null;
   start: () => Promise<void>;
   newLife: (options: Omit<NewLifeOptions, 'id' | 'seed'>) => Promise<boolean>;
+  /** After a death, carries on as one of the children. The old life stays in the saves. */
+  continueFamily: (childId: string) => Promise<boolean>;
   openLife: (id: string) => Promise<boolean>;
   deleteLife: (id: string) => Promise<void>;
   refreshLives: () => Promise<void>;
@@ -20,6 +23,7 @@ interface GameStore {
 }
 
 let noticeId = 0;
+const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const makeNotice = (text: string, tone: 'good' | 'bad') => ({ id: ++noticeId, text, tone });
 
 export const useGame = create<GameStore>((set, get) => {
@@ -55,9 +59,22 @@ export const useGame = create<GameStore>((set, get) => {
     newLife: async (options) => {
       const now = Date.now();
       const seed = (now ^ Math.floor(Math.random() * 0x7fffffff)) | 0;
-      const life = createLife({ ...options, seed, id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}` });
+      const life = createLife({ ...options, seed, id: makeId() });
       if (!(await save(life))) return false;
       set({ life, notice: null });
+      await get().refreshLives();
+      return true;
+    },
+
+    continueFamily: async (childId) => {
+      const { life } = get();
+      const result = life ? continueAsChild(life, childId, makeId()) : null;
+      if (!result?.ok) {
+        if (result) set({ notice: makeNotice(result.reason, 'bad') });
+        return false;
+      }
+      if (!(await save(result.state))) return false;
+      set({ life: result.state, notice: makeNotice(result.message, 'good') });
       await get().refreshLives();
       return true;
     },

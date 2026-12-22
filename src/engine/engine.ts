@@ -3,22 +3,22 @@
  * knows about React, storage or the screen, so all of it can be tested in Node.
  */
 import { ACTIVITIES, activityById } from './content/activities.ts';
-import { assetById } from './content/assets.ts';
+import { advanceVentures } from './business.ts';
+import { assetById, assetInfo } from './content/assets.ts';
 import { careerById } from './content/careers.ts';
 import { EVENTS, eventById } from './content/events.ts';
 import { CITIES, FIRST_NAMES, LAST_NAMES } from './content/names.ts';
+import { addPerson, applyEffects, blocked, changeMoney, clamp, clone, fail, log } from './core.ts';
+import { advanceOffice } from './politics.ts';
 import { Rng } from './rng.ts';
-import { RETIREMENT_AGE, formatMoney, yearlyBudget } from './selectors.ts';
-import type { ActionResult, Education, Effects, EventKind, GameState, Gender, Person, StatKey } from './types.ts';
+import { RETIREMENT_AGE, formatMoney, mortgagePayment, salary, yearlyBudget } from './selectors.ts';
+import { advanceFame } from './society.ts';
+import type { ActionResult, Education, Effects, GameState, Gender } from './types.ts';
+import { advanceWorld, createWorld, housingMood } from './world.ts';
 
-const STAT_KEYS: StatKey[] = ['health', 'happiness', 'smarts', 'looks'];
 const EDUCATION_RANK: Record<Education, number> = { none: 0, primary: 1, secondary: 2, university: 3 };
 const UNIVERSITY_YEARS = 4;
 export const UNIVERSITY_COST = 24000;
-
-const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const clone = (s: GameState): GameState => JSON.parse(JSON.stringify(s)) as GameState;
-const fail = (reason: string): ActionResult => ({ ok: false, reason });
 
 export interface NewLifeOptions {
   id: string;
@@ -40,32 +40,6 @@ export function randomIdentity(seed: number): Identity {
   const rng = new Rng(seed);
   const gender: Gender = rng.chance(0.5) ? 'female' : 'male';
   return { gender, firstName: rng.pick(FIRST_NAMES[gender]), lastName: rng.pick(LAST_NAMES), city: rng.pick(CITIES) };
-}
-
-// Helpers below mutate a private clone, never the caller's state.
-
-function log(s: GameState, kind: EventKind, text: string, effects?: Effects) {
-  s.events.push({ seq: s.events.length + 1, age: s.age, kind, text, ...(effects ? { effects } : {}) });
-}
-
-/** Money never goes below zero: what you cannot pay becomes debt. */
-function changeMoney(s: GameState, amount: number) {
-  s.money += Math.round(amount);
-  if (s.money < 0) {
-    s.debt += -s.money;
-    s.money = 0;
-  }
-}
-
-function applyEffects(s: GameState, effects: Effects) {
-  for (const key of STAT_KEYS) s.stats[key] = clamp(s.stats[key] + (effects[key] ?? 0));
-  if (effects.money) changeMoney(s, effects.money);
-}
-
-function addPerson(s: GameState, person: Omit<Person, 'id' | 'alive'>): Person {
-  const added: Person = { ...person, id: `p${s.nextId++}`, alive: true };
-  s.people.push(added);
-  return added;
 }
 
 export function createLife(options: NewLifeOptions): GameState {
@@ -99,12 +73,21 @@ export function createLife(options: NewLifeOptions): GameState {
     seenEvents: [],
     pendingEventId: null,
     events: [],
+    fame: 0,
+    generation: 1,
+    flags: [],
+    world: createWorld(rng.int(1, 5)),
+    shares: [],
+    ventures: [],
+    holdingName: null,
+    office: null,
+    pastOffices: [],
   };
   const mother = addPerson(s, { name: `${rng.pick(FIRST_NAMES.female)} ${lastName}`, relation: 'mother', age: rng.int(21, 38), closeness: rng.int(70, 95) });
   const father = addPerson(s, { name: `${rng.pick(FIRST_NAMES.male)} ${lastName}`, relation: 'father', age: rng.int(22, 42), closeness: rng.int(60, 95) });
   if (rng.chance(0.45)) {
     const siblingGender: Gender = rng.chance(0.5) ? 'female' : 'male';
-    const names = FIRST_NAMES[siblingGender].filter((n) => n !== s.character.firstName);
+    const names = FIRST_NAMES[siblingGender].filter((n) => ![s.character.firstName, mother.name.split(' ')[0], father.name.split(' ')[0]].includes(n));
     addPerson(s, { name: `${rng.pick(names)} ${lastName}`, relation: 'sibling', age: rng.int(1, 6), closeness: rng.int(40, 80) });
   }
   log(s, 'milestone', `You were born in ${s.character.city} to ${mother.name.split(' ')[0]} and ${father.name.split(' ')[0]} ${lastName}.`);
@@ -163,6 +146,16 @@ function advanceMoney(s: GameState, rng: Rng) {
   const budget = yearlyBudget(s);
   if (s.debt > 0) s.debt = Math.round(s.debt * 1.04);
   changeMoney(s, budget.net);
+  for (const asset of s.assets) {
+    if (!asset.mortgage) continue;
+    const interest = Math.round(asset.mortgage.left * ((s.world.interest + 1) / 100));
+    asset.mortgage.left -= mortgagePayment(asset, s.world.interest) - interest;
+    if (asset.mortgage.left <= 0) {
+      delete asset.mortgage;
+      log(s, 'money', `You paid off the mortgage on your ${assetInfo(asset).name}.`, { happiness: 5 });
+      s.stats.happiness = clamp(s.stats.happiness + 5);
+    }
+  }
   if (s.debt > 0 && s.money > 2000) {
     const repayment = Math.min(s.debt, Math.round((s.money - 2000) * 0.5));
     s.money -= repayment;
@@ -170,7 +163,7 @@ function advanceMoney(s: GameState, rng: Rng) {
     if (s.debt === 0) log(s, 'money', 'You paid off the last of your debt.');
   }
   for (const asset of s.assets) {
-    const swing = (rng.next() - 0.5) * 0.04;
+    const swing = (rng.next() - 0.5) * 0.04 + (asset.kind === 'property' ? housingMood(s.world) : 0);
     asset.value = Math.max(100, Math.round(asset.value * (1 + assetById(asset.catalogId).growth + swing)));
   }
 }
@@ -184,13 +177,15 @@ function advancePeople(s: GameState, rng: Rng) {
   for (const person of s.people) {
     if (!person.alive) continue;
     person.age += 1;
-    const drift = person.relation === 'partner' || s.age < 18 ? rng.int(-2, 2) : rng.int(-4, 1);
+    const drift = person.relation === 'partner' || (person.relation === 'child' && person.age < 18) || s.age < 18 ? rng.int(-2, 2) : rng.int(-4, 1);
     person.closeness = clamp(person.closeness + drift);
-    if (rng.chance(deathRisk(person.age, 75))) {
+    if (person.relation === 'child' && person.age === 18) log(s, 'family', `${person.name} turned 18 and moved out, mostly.`);
+    // Children of the player are always safe while they are young.
+    if (person.age >= 18 && rng.chance(deathRisk(person.age, 75))) {
       person.alive = false;
       const loss = -Math.round(4 + person.closeness / 8);
       s.stats.happiness = clamp(s.stats.happiness + loss);
-      log(s, 'family', `Your ${person.relation}, ${person.name}, died at ${person.age}.`, { happiness: loss });
+      log(s, 'family', `Your ${person.relation === 'partner' && person.married ? 'spouse' : person.relation}, ${person.name}, died at ${person.age}.`, { happiness: loss });
     }
   }
 }
@@ -202,16 +197,20 @@ function advanceBody(s: GameState, rng: Rng) {
   if (s.age > 35) s.stats.looks = clamp(s.stats.looks - rng.int(0, 1));
   // Happiness slowly returns to the middle, so good and bad years both fade.
   s.stats.happiness = clamp(s.stats.happiness + (60 - s.stats.happiness) * 0.08);
+  // Large debts weigh on people.
+  if (s.debt > 60000 && s.debt > salary(s) * 2) s.stats.happiness = clamp(s.stats.happiness - 3);
 }
 
 function drawEvent(s: GameState, rng: Rng) {
-  if (!rng.chance(0.72)) return;
+  if (!rng.chance(s.office?.role === 'president' ? 0.95 : 0.8)) return;
   const recent = s.seenEvents.slice(-6);
   const pool = EVENTS.filter(
     (e) => s.age >= e.minAge && s.age <= e.maxAge && (e.repeat ? !recent.includes(e.id) : !s.seenEvents.includes(e.id)) && (!e.when || e.when(s)),
   );
   if (pool.length === 0) return;
-  const event = rng.pick(pool);
+  // Stories that follow from an earlier choice, and events of high office, come up more often.
+  const urgent = pool.filter((e) => e.priority);
+  const event = rng.pick(urgent.length > 0 && rng.chance(0.55) ? urgent : pool);
   s.seenEvents = [...s.seenEvents.filter((id) => id !== event.id), event.id];
   if (event.choices) {
     s.pendingEventId = event.id;
@@ -230,9 +229,13 @@ export function ageUp(state: GameState): ActionResult {
   if (s.age >= 16) advanceMoney(s, rng);
   s.age += 1;
   s.usedThisYear = [];
+  advanceWorld(s, rng);
+  advanceVentures(s, rng);
   advanceEducation(s);
   advanceCareer(s, rng);
+  advanceOffice(s, rng);
   advancePeople(s, rng);
+  advanceFame(s, rng);
   advanceBody(s, rng);
   drawEvent(s, rng);
   // A life never ends in childhood.
@@ -251,16 +254,9 @@ export function resolveChoice(state: GameState, choiceIndex: number): ActionResu
   const s = clone(state);
   s.pendingEventId = null;
   applyEffects(s, choice.effects);
+  if (choice.flag && !s.flags.includes(choice.flag)) s.flags.push(choice.flag);
   log(s, event.kind, choice.outcome, choice.effects);
   return { ok: true, state: s, message: choice.outcome };
-}
-
-/** Shared checks for anything the player does between birthdays. */
-function blocked(s: GameState, key?: string): string | null {
-  if (!s.alive) return 'This life is over.';
-  if (s.pendingEventId) return 'You have a decision to make first.';
-  if (key && s.usedThisYear.includes(key)) return 'You already did this once this year. Age up to do it again.';
-  return null;
 }
 
 export function doActivity(state: GameState, activityId: string): ActionResult {
@@ -284,6 +280,7 @@ export function doActivity(state: GameState, activityId: string): ActionResult {
 /** Why the player cannot apply, or null when they can. */
 export function careerBlock(s: GameState, careerId: string): string | null {
   const career = careerById(careerId);
+  if (s.office) return 'Leave office first';
   if (s.age >= RETIREMENT_AGE) return 'You have retired.';
   if (s.age < career.minAge) return `Opens at age ${career.minAge}`;
   if (EDUCATION_RANK[s.education] < EDUCATION_RANK[career.education]) {
@@ -333,6 +330,7 @@ export function enrolUniversity(state: GameState): ActionResult {
   if (reason) return fail(reason);
   if (state.education === 'university') return fail('You already have a degree.');
   if (state.universityYearsLeft > 0) return fail('You are already enrolled.');
+  if (state.office) return fail('Leave office first.');
   if (state.education !== 'secondary') return fail('Finish secondary school first.');
   if (state.stats.smarts < 35) return fail('You need 35 smarts to get in.');
   const s = clone(state);
@@ -344,22 +342,40 @@ export function enrolUniversity(state: GameState): ActionResult {
   return { ok: true, state: s, message };
 }
 
-export function buyAsset(state: GameState, catalogId: string): ActionResult {
+export const DEPOSIT = 0.2;
+
+/** Banks lend when a year of payments fits inside 40% of yearly income. */
+export function mortgageBlock(s: GameState, price: number): string | null {
+  const b = yearlyBudget(s);
+  const income = b.income + b.rentIn + b.dividends + b.sponsors + s.ventures.reduce((sum, v) => sum + Math.max(0, v.profit * v.ownership), 0) * 0.5;
+  const loan = price * (1 - DEPOSIT);
+  const payment = loan / 25 + loan * ((s.world.interest + 1) / 100);
+  if (s.money < price * DEPOSIT) return `Needs a ${formatMoney(price * DEPOSIT)} deposit`;
+  if (payment + b.mortgages > income * 0.4) return 'The bank says your income is too low';
+  return null;
+}
+
+export function buyAsset(state: GameState, catalogId: string, withMortgage = false): ActionResult {
   const reason = blocked(state);
   if (reason) return fail(reason);
   const item = assetById(catalogId);
   if (state.age < 18) return fail('You need to be 18.');
-  if (state.money < item.price) return fail(`You need ${formatMoney(item.price - state.money)} more.`);
+  if (withMortgage && item.kind !== 'property') return fail('Mortgages are for property.');
+  const refusal = withMortgage ? mortgageBlock(state, item.price) : null;
+  if (refusal) return fail(`${refusal}.`);
+  const upfront = withMortgage ? Math.round(item.price * DEPOSIT) : item.price;
+  if (state.money < upfront) return fail(`You need ${formatMoney(upfront - state.money)} more.`);
   const s = clone(state);
-  s.money -= item.price;
-  s.assets.push({ id: `a${s.nextId++}`, kind: item.kind, catalogId, value: item.price });
+  s.money -= upfront;
+  const loan = item.price - upfront;
+  s.assets.push({ id: `a${s.nextId++}`, kind: item.kind, catalogId, value: item.price, ...(loan > 0 ? { mortgage: { principal: loan, left: loan } } : {}) });
   // Happiness from a purchase counts once a year, so buying and reselling is not a trick.
   const key = `bought:${item.kind}`;
   const joy = s.usedThisYear.includes(key) ? 0 : item.happiness;
   if (joy) s.usedThisYear.push(key);
   applyEffects(s, { happiness: joy });
-  const message = `You bought a ${item.name.toLowerCase()} for ${formatMoney(item.price)}.`;
-  log(s, 'money', message, { money: -item.price, ...(joy ? { happiness: joy } : {}) });
+  const message = `You bought a ${item.name.toLowerCase()} for ${formatMoney(item.price)}${loan > 0 ? `, with a ${formatMoney(loan)} mortgage` : ''}.`;
+  log(s, 'money', message, { money: -upfront, ...(joy ? { happiness: joy } : {}) });
   return { ok: true, state: s, message };
 }
 
@@ -371,11 +387,24 @@ export function sellAsset(state: GameState, assetId: string): ActionResult {
   const asset = state.assets.find((a) => a.id === assetId);
   if (!asset) return fail('You do not own that.');
   const s = clone(state);
+  const owed = asset.mortgage?.left ?? 0;
   const price = resaleValue(asset.value);
   s.assets = s.assets.filter((a) => a.id !== assetId);
-  s.money += price;
-  const message = `You sold your ${assetById(asset.catalogId).name.toLowerCase()} for ${formatMoney(price)}.`;
-  log(s, 'money', message, { money: price });
+  changeMoney(s, price - owed);
+  const name = asset.custom ? asset.custom.name : `your ${assetById(asset.catalogId).name.toLowerCase()}`;
+  const message = `You sold ${name} for ${formatMoney(price)}${owed ? ` and cleared the ${formatMoney(owed)} mortgage` : ''}.`;
+  log(s, 'money', message, { money: price - owed });
+  return { ok: true, state: s, message };
+}
+
+export function toggleRent(state: GameState, assetId: string): ActionResult {
+  const reason = blocked(state);
+  if (reason) return fail(reason);
+  const s = clone(state);
+  const asset = s.assets.find((a) => a.id === assetId);
+  if (!asset || asset.kind !== 'property' || (asset.catalogId.startsWith('plot-') && !asset.custom)) return fail('You can only rent out a building.');
+  asset.rentedOut = !asset.rentedOut;
+  const message = asset.rentedOut ? 'Tenants have moved in.' : 'The tenants have moved out. It is yours to live in.';
   return { ok: true, state: s, message };
 }
 
@@ -399,30 +428,18 @@ export function spendTime(state: GameState, personId: string): ActionResult {
   return { ok: true, state: s, message };
 }
 
-export function meetSomeone(state: GameState, relation: 'friend' | 'partner'): ActionResult {
-  const key = `meet:${relation}`;
-  const reason = blocked(state, key);
+export function makeFriend(state: GameState): ActionResult {
+  const reason = blocked(state, 'meet:friend');
   if (reason) return fail(reason);
-  if (relation === 'friend' && state.age < 5) return fail('You need to be 5.');
-  if (relation === 'partner' && state.age < 18) return fail('You need to be 18.');
-  if (relation === 'partner' && state.people.some((p) => p.relation === 'partner' && p.alive)) return fail('You already have a partner.');
+  if (state.age < 5) return fail('You need to be 5.');
   const s = clone(state);
   const rng = new Rng(s.rng);
-  s.usedThisYear.push(key);
-  let message: string;
-  let effects: Effects;
-  if (relation === 'partner' && !rng.chance(0.4 + s.stats.looks / 250 + s.stats.happiness / 500)) {
-    message = 'You went on a few first dates. None of them became a second.';
-    effects = { happiness: -2 };
-  } else {
-    const gender: Gender = rng.chance(0.5) ? 'female' : 'male';
-    const age = relation === 'partner' ? Math.max(18, s.age + rng.int(-4, 4)) : Math.max(4, s.age + rng.int(-1, 1));
-    const person = addPerson(s, { name: `${rng.pick(FIRST_NAMES[gender])} ${rng.pick(LAST_NAMES)}`, relation, age, closeness: rng.int(45, 70) });
-    message = relation === 'partner' ? `You met ${person.name}, and you are now together.` : `You made a new friend, ${person.name}.`;
-    effects = { happiness: relation === 'partner' ? 9 : 5 };
-  }
-  applyEffects(s, effects);
-  log(s, 'family', message, effects);
+  s.usedThisYear.push('meet:friend');
+  const gender: Gender = rng.chance(0.5) ? 'female' : 'male';
+  const person = addPerson(s, { name: `${rng.pick(FIRST_NAMES[gender])} ${rng.pick(LAST_NAMES)}`, relation: 'friend', age: Math.max(4, s.age + rng.int(-1, 1)), closeness: rng.int(45, 70) });
+  const message = `You made a new friend, ${person.name}.`;
+  applyEffects(s, { happiness: 5 });
+  log(s, 'family', message, { happiness: 5 });
   s.rng = rng.seed;
   return { ok: true, state: s, message };
 }
