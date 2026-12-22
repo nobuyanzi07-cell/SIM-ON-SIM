@@ -21,7 +21,7 @@ A whole life in about fifteen minutes. **One life is one day:** the sky on the m
 - **University** takes four years and adds a $24,000 loan.
 - **Property** tends to rise in value and vehicles fall. Selling costs 5%.
 - **Relationships** fade without time spent. Partners are always 18 or over.
-- **Death** becomes more likely with age and poor health. In 2,000 simulated lives the middle lifespan is about 81.
+- **Death** becomes more likely with age and poor health. In 2,000 simulated lives the middle lifespan is about 82. Nobody dies before 18.
 
 ## Architecture
 

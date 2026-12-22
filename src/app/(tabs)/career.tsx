@@ -27,7 +27,7 @@ export default function CareerScreen() {
           </>
         ) : (
           <Text style={type.body}>
-            {life.universityYearsLeft > 0 ? `${life.universityYearsLeft} ${life.universityYearsLeft === 1 ? 'year' : 'years'} until you graduate.` : life.age < 16 ? 'Work opens at 16. For now, school is the job.' : 'You are not working at the moment.'}
+            {!life.alive ? 'This working life is over.' : life.universityYearsLeft > 0 ? `${life.universityYearsLeft} ${life.universityYearsLeft === 1 ? 'year' : 'years'} until you graduate.` : life.age < 16 ? 'Work opens at 16. For now, school is the job.' : 'You are not working at the moment.'}
           </Text>
         )}
       </Card>

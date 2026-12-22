@@ -135,6 +135,7 @@ test('2,000 played lives stay valid and end at believable ages', () => {
   ages.sort((a, b) => a - b); worthAt60.sort((a, b) => a - b);
   const median = ages[1000]!;
   console.log(`median age ${median}, 5%-95% ${ages[100]}-${ages[1900]}, max ${ages[1999]}; working at 40: ${working}; net worth at 60: p10 ${worthAt60[Math.floor(worthAt60.length * 0.1)]}, median ${worthAt60[worthAt60.length >> 1]}, p90 ${worthAt60[Math.floor(worthAt60.length * 0.9)]}`);
+  assert.ok(ages[0]! >= 18);
   assert.ok(median >= 72 && median <= 88);
   assert.ok(ages[1999]! < 125);
 });

@@ -235,7 +235,8 @@ export function ageUp(state: GameState): ActionResult {
   advancePeople(s, rng);
   advanceBody(s, rng);
   drawEvent(s, rng);
-  if (rng.chance(deathRisk(s.age, s.stats.health))) {
+  // A life never ends in childhood.
+  if (s.age >= 18 && rng.chance(deathRisk(s.age, s.stats.health))) {
     die(s, s.age >= 70 ? 'old age' : s.stats.health < 25 ? 'poor health' : 'a sudden illness');
   }
   s.rng = rng.seed;
