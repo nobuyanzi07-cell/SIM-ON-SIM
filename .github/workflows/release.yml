@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a version tag such as v0.2.0 publishes the newest APK already built from the foundation branch.
+# Publishing a release, or pushing a version tag such as v0.2.0, attaches the newest APK already built from the foundation branch.
 on:
   push:
     tags: ['v*']
@@ -26,5 +26,11 @@ jobs:
           mv app-release.apk ultimate-life-sim.apk
       - name: Publish
         run: |
-          gh release create "$TAG" ultimate-life-sim.apk --verify-tag --title "Ultimate Life Simulator $TAG" \
-            --notes "Android test build. Download ultimate-life-sim.apk on your phone and tap it to install. It is signed with a debug key, so it is for testing and not for the Play Store."
+          notes="Android test build. Download ultimate-life-sim.apk on your phone and tap it to install. It is signed with a debug key, so it is for testing and not for the Play Store."
+          # Publishing a release on the website creates the tag first, so give that release a moment to appear.
+          sleep 10
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" ultimate-life-sim.apk --clobber
+          else
+            gh release create "$TAG" ultimate-life-sim.apk --verify-tag --title "Ultimate Life Simulator $TAG" --notes "$notes"
+          fi
