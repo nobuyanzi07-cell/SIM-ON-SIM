@@ -26,7 +26,7 @@ function apply(w: World, p: Person, fx: string) {
 }
 type Ask = string | ((w: World, p: Person) => string);
 type When = (w: World, p: Person) => boolean;
-const Q = (id: string, from: number, to: number, ask: Ask, options: [string, Ask, string][], when?: When) => SURPRISES.push({ id, from, to, when, ask: typeof ask === "string" ? () => ask : ask, options: options.map(([l, say, fx]) => [l, (w, p) => { apply(w, p, fx); return typeof say === "string" ? say : say(w, p); }]) });
+const Q = (id: string, from: number, to: number, ask: Ask, options: [string, Ask, string][], when?: When) => SURPRISES.push({ id, from, to, when, ask: typeof ask === "string" ? () => ask : ask, options: options.map(([l, say, fx]) => [l, (w, p) => { if (when && !when(w, p)) return "By then, it doesn't matter any more."; apply(w, p, fx); return typeof say === "string" ? say : say(w, p); }]) });
 const wed: When = (_w, p) => !!p.partnerId, job: When = (_w, p) => !!p.job, kids: When = (w, p) => childrenOf(w, p).some((c) => c.alive && c.age > 2 && c.age < 18), teen: When = (w, p) => childrenOf(w, p).some((c) => c.alive && c.age > 12 && c.age < 19), kid = (w: World, p: Person, a = 3, b = 18) => childrenOf(w, p).find((c) => c.alive && c.age >= a && c.age < b), mate = (w: World, p: Person) => w.people[p.partnerId!], sib: When = (w, p) => sibs(w, p).length > 0;
 let ready = false;
 export function moreChoices() {
